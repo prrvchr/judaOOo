@@ -1,0 +1,12 @@
+; DO NOT EDIT (unless you know what you are doing)
+;
+; This subdirectory is a git "subrepo", and this file is maintained by the
+; git-subrepo command. See https://github.com/ingydotnet/git-subrepo#readme
+;
+[subrepo]
+	remote = https://github.com/prrvchr/uno.git
+	branch = main
+	commit = be7da7c9069cf3e661b9fc5a34583a3100edba30
+	parent = 05789ed6d523e3f551668e0a770a82cb40b832ee
+	method = merge
+	cmdver = 0.4.9

@@ -1,0 +1,176 @@
+#!
+# -*- coding: utf-8 -*-
+
+"""
+╔════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                    ║
+║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║                                                                                    ║
+║   Permission is hereby granted, free of charge, to any person obtaining            ║
+║   a copy of this software and associated documentation files (the "Software"),     ║
+║   to deal in the Software without restriction, including without limitation        ║
+║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
+║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
+║   is furnished to do so, subject to the following conditions:                      ║
+║                                                                                    ║
+║   The above copyright notice and this permission notice shall be included in       ║
+║   all copies or substantial portions of the Software.                              ║
+║                                                                                    ║
+║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
+║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
+║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
+║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
+║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
+║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
+║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║                                                                                    ║
+╚════════════════════════════════════════════════════════════════════════════════════╝
+"""
+
+from com.sun.star.logging.LogLevel import INFO
+from com.sun.star.logging.LogLevel import SEVERE
+
+from com.sun.star.ucb import IllegalIdentifierException
+
+from .database import DataBase
+
+from .listener import TerminateListener
+
+from .provider import Provider
+
+from .ucp.user import User
+
+from .ucp.users import Users
+
+from .replicator.helper import startReplicator
+
+from .oauth20.oauth2core import getOAuth2UserName
+
+from .helper import getExceptionMessage
+from .helper import getSetupState
+from .helper import showWarning
+
+from .unotool.helper import getDesktop
+from .unotool.helper import getUriFactory
+
+from .configuration import g_extension
+
+import traceback
+
+
+class DataSource():
+    def __init__(self, ctx, logger):
+        logger.logr(INFO, 70101)
+        self._ctx = ctx
+        self._default = ''
+        self._users = Users()
+        self._urifactory = getUriFactory(ctx)
+        self._database = None
+        self._provider = Provider(ctx)
+        self._logger = logger
+        self._listener = TerminateListener(self)
+        getDesktop(ctx).addTerminateListener(self._listener)
+        logger.logr(INFO, 70102)
+
+    def queryTermination(self, source):
+        pass
+
+    def notifyTermination(self, source):
+        pass
+
+    # called from XCloseListener
+    def dispose(self):
+        try:
+            if self._listener:
+                getDesktop(self._ctx).removeTerminateListener(self._listener)
+                self._listener = None
+            for user in self._users.getUsers():
+                user.dispose()
+            self._database.shutdownDataBase()
+            self._logger.logr(INFO, 70501, self._provider.Scheme)
+        except Exception as e:
+            self._logger.logr(SEVERE, 70502, e.__class__.__name__, traceback.format_exc())
+
+    # Get called from ContentProvider.queryContent()
+    def queryContent(self, source, authority, url):
+        user, uri = self._getUser(source, authority, url)
+        if uri is None:
+            msg = self._logger.resolveString(70201, url)
+            raise IllegalIdentifierException(msg, source)
+        content = user.getContentByUri(authority, uri)
+        if content is None:
+            msg = self._logger.resolveString(70201, url)
+            raise IllegalIdentifierException(msg, source)
+        return content
+
+    # Get called from ContentProvider.compareContentIds()
+    def getDefaultUser(self):
+        return self._default
+
+    def parseUrl(self, url):
+        return self._urifactory.parse(url)
+
+    # Private methods
+    def _getUser(self, source, authority, url):
+        default = False
+        uri = self.parseUrl(url)
+        if uri is None:
+            msg = self._logger.resolveString(70301, url)
+            raise IllegalIdentifierException(msg, source)
+        if authority:
+            if uri.hasAuthority() and uri.getAuthority() != '':
+                name = uri.getAuthority()
+            else:
+                title, msg = self._getExceptionMessage(70302, url)
+                showWarning(self._ctx, title, msg)
+                raise IllegalIdentifierException(msg, source)
+        elif self._default:
+            name = self._default
+        else:
+            name = self._getUserName(source, url)
+            default = True
+        # XXX: User never change... we can cache it...
+        user = self._users.getUser(name)
+        if user is None:
+            if self._database is None:
+                self._checkSetup(source)
+                self._database = DataBase(self._ctx)
+            user = User(self._ctx, source, self._logger,
+                        self._database, self._provider, name)
+            self._users.addUser(user)
+        elif not user.Request.isAuthorized():
+            # XXX: The user's OAuth2 configuration has been deleted and
+            # XXX: the OAuth2 configuration wizard has been canceled.
+            title, msg = self._getExceptionMessage(70304, name)
+            showWarning(self._ctx, title, msg)
+            raise IllegalIdentifierException(msg, source)
+        # XXX: If the user has been requested and instantiated
+        # XXX: then we can consider it as the default user
+        if default:
+            self._default = name
+        if user.isNew():
+            startReplicator(self._ctx, users=self._users)
+        return user, uri
+
+    def _getUserName(self, source, url):
+        name = None
+        try:
+            name = getOAuth2UserName(self._ctx, source, self._provider.Scheme)
+        except Exception:
+            print("DataSource._getUserName() ERROR: %s" % traceback.format_exc())
+        if not name:
+            title, msg = self._getExceptionMessage(70401, url)
+            showWarning(self._ctx, title, msg)
+            raise IllegalIdentifierException(msg, source)
+        return name
+
+    def _getExceptionMessage(self, code, *args):
+        return getExceptionMessage(self._logger, code, g_extension, *args)
+
+    def _checkSetup(self, source):
+        state = getSetupState(self._ctx)
+        if not state.isReady():
+            msg = state.getMessage(self._ctx)
+            title = self._logger.resolveString(70306, g_extension)
+            showWarning(self._ctx, title, msg)
+            raise IllegalIdentifierException(msg, source)
