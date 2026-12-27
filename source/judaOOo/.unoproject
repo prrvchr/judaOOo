@@ -1,0 +1,12 @@
+#UNO project configuration file
+#Sun Dec 27 22:18:05 CET 2026
+javaversion=java5
+project.build=build
+project.idl=/idl
+project.implementation=juda
+project.language=Java
+project.ooo=LibreOffice 7.6
+project.prefix=io.github.prrvchr.uno
+project.sdk=7.6.7.2
+project.srcdir=/source
+regclassname=io.github.prrvchr.uno.juda.RegistrationHandler

@@ -1,0 +1,12 @@
+#ifndef __io_github_prrvchr_uno_juda_judaooo_idl__
+#define __io_github_prrvchr_uno_juda_judaooo_idl__
+
+#include <io/github/prrvchr/uno/juda/XJudaOOo.idl>
+module io { module github { module prrvchr { module uno { module juda { 	
+
+	service JudaOOo : io::github::prrvchr::uno::juda::XJudaOOo {
+
+	};
+
+ }; }; }; }; };
+#endif
