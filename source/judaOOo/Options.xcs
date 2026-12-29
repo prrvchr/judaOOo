@@ -32,6 +32,9 @@
   oor:name="judaOOo"
   xml:lang="en-US">
   <templates>
+    <group oor:name="PropertyEntry">
+      <prop oor:name="Value" oor:type="xs:string"/>
+    </group>
     <group oor:name="EditorSet">
       <prop oor:name="PosSize" oor:type="oor:int-list"/>
     </group>
@@ -40,6 +43,16 @@
     </group>
   </templates>
   <component>
+    <group oor:name="Server">
+      <prop oor:name="Port" oor:type="xs:int"/>
+      <prop oor:name="MainClass" oor:type="xs:string"/>
+      <prop oor:name="JvmOptions" oor:type="oor:string-list"/>
+      <set oor:name="ServerProperties" oor:node-type="PropertyEntry"/>
+      <set oor:name="NodeProperties" oor:node-type="PropertyEntry"/>
+    </group>
+    <group oor:name="Controller">
+      <prop oor:name="PosSize" oor:type="oor:int-list"/>
+    </group>
     <group oor:name="Setup">
       <prop oor:name="PosSize" oor:type="oor:int-list"/>
       <prop oor:name="Update" oor:type="xs:short"/>

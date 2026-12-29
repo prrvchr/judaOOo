@@ -32,8 +32,7 @@
 ## Introduction:
 
 **judaOOo** fait partie d'une [Suite][5] d'extensions [LibreOffice][6] ~~et/ou [OpenOffice][7]~~ permettant de vous offrir des services inovants dans ces suites bureautique.  
-
-judaOOo vous permet de définir des connecteurs pour diverses bases de données SQL et de présenter l'ensemble de ces connecteurs comme une unique base de données unifiée au sein de LibreOffice Base.
+judaOOo vous permet de définir des connecteurs pour diverses bases de données SQL et de présenter l'ensemble de ces connecteurs comme une unique base de données unifiée au sein de LibreOffice Base.  
 Bienvenue dans le nouveau monde de l’Accès Unifié aux bases de Données en Java, bienvenue dans l’ère **juda**.
 
 Etant un logiciel libre je vous encourage:
