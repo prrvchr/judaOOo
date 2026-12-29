@@ -50,7 +50,7 @@ logo: /img/juda-logo.svg
 email: prrvchr@gmail.com
 title: judaOOo
 blank_title: true
-description: The new Java Unified Database Access for LibreOffice
+description: Much more than just PrestoSQL technology in an extension for LibreOffice
 sidebar:
   - name: Home
     icon: <i class="fa-solid fa-house"></i>

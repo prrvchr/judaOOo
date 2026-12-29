@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<components xmlns="http://openoffice.org/2010/uno-components">
+  <component loader="com.sun.star.loader.Java2" uri="judaOOo.jar">
+    <implementation name="io.github.prrvchr.uno.juda.JudaServer">
+      <service name="com.sun.star.juda.JudaServer"/>
+    </implementation>
+  </component>
+  <component loader="com.sun.star.loader.Python" uri="service/Editor.py">
+    <implementation name="io.github.prrvchr.judaOOo.Editor">
+      <service name="io.github.prrvchr.judaOOo.Editor"/>
+      <service name="com.sun.star.task.Job"/>
+    </implementation>
+  </component>
+  <component loader="com.sun.star.loader.Python" uri="service/Logger.py">
+    <implementation name="io.github.prrvchr.judaOOo.Logger">
+      <service name="io.github.prrvchr.judaOOo.Logger"/>
+      <service name="com.sun.star.task.Job"/>
+    </implementation>
+  </component>
+  <component loader="com.sun.star.loader.Python" uri="service/RollerHandler.py">
+    <implementation name="io.github.prrvchr.judaOOo.RollerHandler">
+      <service name="io.github.prrvchr.judaOOo.RollerHandler"/>
+      <service name="com.sun.star.logging.LogHandler"/>
+    </implementation>
+  </component>
+  <component loader="com.sun.star.loader.Python" uri="service/Setup.py">
+    <implementation name="io.github.prrvchr.judaOOo.Setup">
+      <service name="io.github.prrvchr.judaOOo.Setup"/>
+      <service name="com.sun.star.task.Job"/>
+    </implementation>
+  </component>
+  <component loader="com.sun.star.loader.Python" uri="service/OptionsHandler.py">
+    <implementation name="io.github.prrvchr.judaOOo.OptionsHandler">
+      <service name="io.github.prrvchr.judaOOo.OptionsHandler"/>
+    </implementation>
+  </component>
+  <component loader="com.sun.star.loader.Python" uri="service/Controller.py">
+    <implementation name="io.github.prrvchr.judaOOo.Controller">
+      <service name="io.github.prrvchr.judaOOo.Controller"/>
+      <service name="com.sun.star.task.Job"/>
+    </implementation>
+  </component>
+</components>

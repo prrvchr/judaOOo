@@ -37,6 +37,11 @@
         <value>io.github.prrvchr.judaOOo.Setup</value>
       </prop>
     </node>
+    <node oor:name="judaOOo.Controller" oor:op="fuse">
+      <prop oor:name="Service">
+        <value>io.github.prrvchr.judaOOo.Controller</value>
+      </prop>
+    </node>
   </node>
   <node oor:name="Events">
     <node oor:name="OnStartApp" oor:op="fuse">

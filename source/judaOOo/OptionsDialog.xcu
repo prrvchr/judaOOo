@@ -46,8 +46,8 @@
             <value>io.github.prrvchr.judaOOo</value>
           </prop>
           <prop oor:name="Label">
-            <value xml:lang="en-US">Java Unified Database Access</value>
-            <value xml:lang="fr-FR">Acces Unifié au BD Java</value>
+            <value xml:lang="en-US">juda server</value>
+            <value xml:lang="fr-FR">Serveur juda</value>
           </prop>
           <prop oor:name="OptionsPage">
             <value>%origin%/dialogs/OptionsDialog.xdl</value>
@@ -60,4 +60,3 @@
     </node>
   </node>
 </oor:component-data>
-

@@ -30,8 +30,66 @@
   xmlns:oor="http://openoffice.org/2001/registry"
   xmlns:xs="http://www.w3.org/2001/XMLSchema"
   oor:package="io.github.prrvchr"
-  oor:name="judaOOo"
-  xml:lang="en-US">
+  oor:name="judaOOo">
+  <node oor:name="Server">
+    <prop oor:name="Port">
+      <value>8080</value>
+    </prop>
+    <prop oor:name="MainClass">
+      <value>io.trino.server.TrinoServer</value>
+    </prop>
+    <prop oor:name="JvmOptions">
+      <value>
+        <it>-server</it>
+        <it>-Xmx2G</it>
+        <it>-XX:+UseG1GC</it>
+        <it>-XX:G1HeapRegionSize=32M</it>
+        <it>-XX:+ExplicitGCInvokesConcurrent</it>
+        <it>-XX:+HeapDumpOnOutOfMemoryError</it>
+        <it>-XX:+ExitOnOutOfMemoryError</it>
+        <it>-Djdk.attach.allowAttachSelf=true</it>
+        <it>--add-opens=java.base/java.lang=ALL-UNNAMED</it>
+        <it>--add-opens=java.base/java.nio=ALL-UNNAMED</it>
+        <it>--add-opens=java.base/java.util=ALL-UNNAMED</it>
+        <it>--add-opens=java.base/java.net=ALL-UNNAMED</it>
+        <it>--add-modules=jdk.incubator.vector</it>
+      </value>
+    </prop>
+    <node oor:name="ServerProperties">
+      <node oor:name="coordinator" oor:op="replace">
+        <prop oor:name="Value">
+          <value>true</value>
+        </prop>
+      </node>
+      <node oor:name="node-scheduler.include-coordinator" oor:op="replace">
+        <prop oor:name="Value">
+          <value>true</value>
+        </prop>
+      </node>
+      <node oor:name="discovery.uri" oor:op="replace">
+        <prop oor:name="Value">
+          <value>http://localhost:${port}</value>
+        </prop>
+      </node>
+    </node>
+    <node oor:name="NodeProperties">
+      <node oor:name="node.environment" oor:op="replace">
+        <prop oor:name="Value">
+          <value>juda_local</value>
+        </prop>
+      </node>
+      <node oor:name="node.id" oor:op="replace">
+        <prop oor:name="Value">
+          <value>juda-desktop-node-1</value>
+        </prop>
+      </node>
+    </node>
+  </node>
+  <node oor:name="Controller" oor:op="fuse">
+    <prop oor:name="PosSize" oor:op="fuse">
+      <value>-1 -1 -1 -1</value>
+    </prop>
+  </node>
   <node oor:name="Setup" oor:op="fuse">
     <prop oor:name="PosSize">
       <value>-1 -1 -1 -1</value>
