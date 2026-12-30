@@ -1,7 +1,7 @@
 /*
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
 ║   This Source Code Form is subject to the terms of the Mozilla Public              ║
 ║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
@@ -11,17 +11,12 @@
 */
 package io.github.prrvchr.uno.juda;
 
-import com.sun.star.awt.AsyncCallback;
-import com.sun.star.awt.XCallback;
-import com.sun.star.awt.XRequestCallback;
 import com.sun.star.container.XNameAccess;
 import com.sun.star.juda.ServerState;
 import com.sun.star.juda.XJudaListener;
 import com.sun.star.juda.XJudaServer;
-import com.sun.star.lang.EventObject;
 import com.sun.star.lang.XServiceInfo;
 import com.sun.star.lib.uno.helper.ComponentBase;
-import com.sun.star.uno.Any;
 import com.sun.star.uno.AnyConverter;
 import com.sun.star.uno.UnoRuntime;
 import com.sun.star.uno.XComponentContext;
@@ -133,7 +128,7 @@ public final class JudaServer
         return m_serviceNames;
     }
 
-    // --- Gestion des Listeners et notification sur le thread principal ---
+    // --- Managing listeners and notifying on the main thread ---
 
     @Override
     public void addServerListener(XJudaListener listener) {
@@ -155,35 +150,17 @@ public final class JudaServer
         currentCode = code;
         currentDetail = safeDetail;
 
-        if (listeners.isEmpty()) {
-            return;
-        }
-        try {
-            XRequestCallback asyncCallback = AsyncCallback.create(m_xContext);
-            asyncCallback.addCallback(new XCallback() {
-                @Override
-                public void notify(Object aData) {
-                    for (XJudaListener listener : listeners) {
-                        try {
-                            listener.onStateChanged(state, code, safeDetail);
-                        } catch (Exception e) {
-                            listeners.remove(listener);
-                        }
-                    }
-                }
-            }, Any.VOID);
-        } catch (Exception e) {
-            for (XJudaListener listener : listeners) {
-                try {
-                    listener.onStateChanged(state, code, safeDetail);
-                } catch (Exception ignored) {
-                    listeners.remove(listener);
-                }
+        for (XJudaListener listener : listeners) {
+            try {
+                listener.onStateChanged(state, code, safeDetail);
+            } catch (Exception e) {
+                e.printStackTrace();
+                listeners.remove(listener);
             }
         }
     }
 
-    // --- Implémentation de XJudaServer ---
+    // --- Implementation of XJudaServer ---
 
     @Override
     public synchronized boolean startServer(String configDir) {
@@ -193,13 +170,13 @@ public final class JudaServer
         }
 
         try {
-            // 1. Lire la configuration depuis /io.github.prrvchr.judaOOo/Server
+            // 1. Read the configuration from /io.github.prrvchr.judaOOo/Server
             XNameAccess serverConfig = UnoHelper.getFlatConfig(m_xContext, CONFIG_PATH);
             int port = AnyConverter.toInt(serverConfig.getByName("Port"));
             String mainClass = AnyConverter.toString(serverConfig.getByName("MainClass"));
             String[] jvmOptions = (String[]) AnyConverter.toObject(String[].class, serverConfig.getByName("JvmOptions"));
 
-            // 2. Localiser le dossier d'installation de l'extension
+            // 2. Locate the extension's installation folder
             String extUrl = UnoHelper.getPackageLocation(m_xContext, EXTENSION_ID);
             if (extUrl == null || extUrl.isEmpty()) {
                 updateState(ServerState.ERROR, -1, EXTENSION_ID);
@@ -209,7 +186,7 @@ public final class JudaServer
             File serverLibDir = new File(extDir, "server/lib");
             File pluginDir = new File(extDir, "server/plugin");
 
-            // 3. Localiser l'exécutable Java actif de LibreOffice
+            // 3. Locate the active Java executable for LibreOffice
             String javaHome = System.getProperty("java.home");
             String osName = System.getProperty("os.name").toLowerCase();
             String javaBin = osName.contains("win") ? "java.exe" : "java";
@@ -220,7 +197,7 @@ public final class JudaServer
                 return false;
             }
 
-            // 4. Générer config.properties et préparer les répertoires dans configDir
+            // 4. Generate config.properties and prepare the directories in configDir
             Path cfgPath = Paths.get(configDir);
             Path dataDir = cfgPath.resolve("data");
             Files.createDirectories(cfgPath);
@@ -233,7 +210,7 @@ public final class JudaServer
             File configProperties = cfgPath.resolve("config.properties").toFile();
             File logFile = cfgPath.resolve("juda-server.log").toFile();
 
-            // 5. Construire la commande JVM
+            // 5. Constructing the JVM command
             List<String> command = new ArrayList<>();
             command.add(javaExe.getAbsolutePath());
 
@@ -245,7 +222,7 @@ public final class JudaServer
                 }
             }
 
-            // Propriétés de nœud passées directement en arguments système -D (lues nativement par Airlift NodeConfig)
+            // Node properties passed directly as -D system arguments (read natively by Airlift NodeConfig)
             command.add("-Dnode.data-dir=" + dataDir.toAbsolutePath().toString());
             appendNodeSystemProperties(serverConfig, command);
 
@@ -269,7 +246,7 @@ public final class JudaServer
 
             updateState(ServerState.STARTING, port, "");
 
-            // 6. Surveillance immédiate de fin de processus (arrêt ou crash) via onExit()
+            // 6. Immediate monitoring of process termination (shutdown or crash) via onExit()
             startedProcess.onExit().thenAccept(proc -> {
                 synchronized (JudaServer.class) {
                     if (judaProcess == proc) {
@@ -284,7 +261,7 @@ public final class JudaServer
                 }
             });
 
-            // 7. Surveillance de disponibilité HTTP (/v1/info) en arrière-plan
+            // 7. Background HTTP availability monitoring (/v1/info)
             startReadinessPoller(startedProcess, port);
 
             return true;
@@ -300,24 +277,24 @@ public final class JudaServer
         Path catalogDir = cfgPath.resolve("catalog");
         Files.createDirectories(catalogDir);
 
-        // 1. Vérifier s'il existe déjà au moins un fichier .properties actif dans catalog/
+        // 1. Check whether at least one active .properties file already exists in catalog/
         boolean hasAnyCatalog = false;
         try (var stream = Files.list(catalogDir)) {
             hasAnyCatalog = stream.anyMatch(p -> p.getFileName().toString().endsWith(".properties"));
         }
 
-        // Si l'utilisateur a déjà ses propres catalogues, on ne touche à rien
+        // If the user already has their own catalogs, we leave everything as is.
         if (hasAnyCatalog) {
             return;
         }
 
-        // 2. Créer les catalogues natifs sans configuration externe (memory, tpch, tpcds)
+        // 2. Create native catalogs without external configuration (memory, tpch, tpcds)
         for (String builtin : new String[] { "memory", "tpch", "tpcds" }) {
             Path propFile = catalogDir.resolve(builtin + ".properties");
             Files.writeString(propFile, "connector.name=" + builtin + "\n", StandardCharsets.UTF_8);
         }
 
-        // 3. Créer le dossier sqlite/ et le catalogue sqlite.properties par défaut
+        // 3. Create the sqlite/ directory and the default sqlite.properties catalog
         Path sqliteDir = cfgPath.resolve("sqlite");
         Files.createDirectories(sqliteDir);
         String dbUri = sqliteDir.resolve("juda.db").toUri().toString();
@@ -365,7 +342,8 @@ public final class JudaServer
                 try (InputStream is = conn.getInputStream()) {
                     String body = new String(is.readAllBytes(), StandardCharsets.UTF_8);
                     JSONObject info = new JSONObject(body);
-                    // Si la clé "starting" est absente (Trino récent), HTTP 200 suffit à confirmer que le serveur est prêt
+                    // If the "starting" key is absent (in recent versions of Trino),
+                    // an HTTP 200 response is sufficient to confirm that the server is ready.
                     return !info.optBoolean("starting", false);
                 }
             }
@@ -421,20 +399,7 @@ public final class JudaServer
         return currentDetail;
     }
 
-    @Override
-    protected void postDisposing() {
-        EventObject event = new EventObject(this);
-        for (XJudaListener listener : listeners) {
-            try {
-                listener.disposing(event);
-            } catch (Exception ignored) {
-            }
-        }
-        listeners.clear();
-        super.postDisposing();
-    }
-
-    // --- Génération de config.properties et injection des propriétés de nœud ---
+    // --- Generation of config.properties and injection of node properties ---
 
     private void writeServerProperties(XNameAccess serverConfig, Path cfgPath, int port) throws Exception {
         List<String> lines = new ArrayList<>();
@@ -469,7 +434,7 @@ public final class JudaServer
         }
     }
 
-    // --- Introspection des *Config.class des plugins via org.json ---
+    // --- Introspection of *Config.class of plugins via org.json ---
 
     @Override
     public synchronized String getConnectorsMetadata() {
@@ -541,7 +506,7 @@ public final class JudaServer
             Method configValueMethod = configAnnotClass.getMethod("value");
             Method descValueMethod = (descAnnotClass != null) ? descAnnotClass.getMethod("value") : null;
 
-            // 2. Inspecter toutes les classes *Config.class spécifiques au connecteur
+            // Inspect all connector-specific *Config.class classes
             for (File jar : jars) {
                 String jarName = jar.getName();
                 if (!jarName.startsWith("trino-") && !jarName.startsWith("io.trino_trino-")) {

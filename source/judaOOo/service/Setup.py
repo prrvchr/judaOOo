@@ -4,7 +4,7 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
 ║   This Source Code Form is subject to the terms of the Mozilla Public              ║
 ║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
@@ -16,6 +16,8 @@
 import unohelper
 
 from juda.setup.setupjob import SetupJob
+
+from juda.helper import getExtensions
 
 from juda.jdbcdriver.configuration import g_agent
 from juda.jdbcdriver.configuration import g_protocol
@@ -39,7 +41,8 @@ class Setup(SetupJob):
     def _getSetupKwargs(self):
         return {'java': (g_extension, g_java, g_script),
                 'agent': (g_service, g_protocol, g_agent),
-                'python': True}
+                'python': True,
+                'extensions': getExtensions()}
 
 
 g_ImplementationHelper.addImplementation(Setup,

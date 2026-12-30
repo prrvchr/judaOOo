@@ -4,7 +4,7 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
 ║   This Source Code Form is subject to the terms of the Mozilla Public              ║
 ║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
@@ -103,17 +103,28 @@ class OptionsView():
 # OptionsView private methods
     def _getLayouts(self):
         return {'horizontals': self._getHorizontals(),
-                'rows': self._getRows()}
+                'columns': self._getColumns(),
+                'rows': self._getRows(),
+                'tops': self._getTops()}
 
     def _getHorizontals(self):
         yield self._getLogger()
         yield self._getSetup()
         for index in (1, 2):
             yield self._getFixedLine(index)
+        yield self._getConfiguredCatalogs()
         yield self._getLabel()
+
+    def _getColumns(self):
+        yield self._getAvailableConnectors(), self._getCatalogField(), False
 
     def _getRows(self):
         yield self._getAutoStart(), self._getController()
+
+    def _getTops(self):
+        yield self._getEditButton()
+        yield self._getRemoveButton()
+        yield self._getAddButton()
 
     def _setLabel(self, label, url):
         self._getLabel().Model.Label = label

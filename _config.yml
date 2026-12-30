@@ -19,6 +19,7 @@ exclude:
   - uno/resource/
 plugins:
   - jekyll-optional-front-matter
+  - jekyll-relative-links
   - jekyll-redirect-from
   - jekyll-remote-theme
   - jekyll-sitemap
@@ -50,7 +51,7 @@ logo: /img/juda-logo.svg
 email: prrvchr@gmail.com
 title: judaOOo
 blank_title: true
-description: Much more than just PrestoSQL technology in an extension for LibreOffice
+description: Much more than just Trino's technology in an extension for LibreOffice
 sidebar:
   - name: Home
     icon: <i class="fa-solid fa-house"></i>

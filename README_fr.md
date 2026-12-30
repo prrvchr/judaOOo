@@ -1,7 +1,7 @@
 <!--
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-27 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
 ║   This Source Code Form is subject to the terms of the Mozilla Public              ║
 ║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
@@ -37,8 +37,8 @@ ___
 - **Serveur Trino embarqué**: démarrez, arrêtez et surveillez votre instance Trino locale directement depuis LibreOffice (manuellement ou au démarrage).
 - **Requêtes SQL fédérées**: croisez des tables issues de bases de données et formats différents dans une même requête SQL (par exemple une table locale SQLite ou DuckDB avec une table Firebird ou PostgreSQL).
 - **17 connecteurs embarqués**:
-  - **Embarqués & Locaux**: `duckdb`, `sqlite`, `hsqldb`, `firebird`, `memory`
-  - **Bases relationnelles**: `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlserver`
+  - **Embarqués & Locaux**: `duckdb`, `memory`, `sqlite`
+  - **Bases relationnelles**: `firebird`, `hsqldb`, `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlserver`
   - **Analytique & Colonnes**: `clickhouse`, `exasol`, `singlestore`
   - **Cloud & Système**: `google-sheets`, `jmx`, `tpcds`, `tpch`
 - **Gestion dynamique des catalogues**: ajoutez, modifiez et supprimez vos catalogues Trino depuis **Outils -> Options -> LibreOffice Base -> Serveur juda** avec génération automatique de modèles documentés et validation en temps réel.
@@ -68,19 +68,19 @@ ___
 
 ## Démarrage rapide:
 
-### 1. Démarrer le serveur juda:
-- Ouvrez le **contrôleur du serveur juda** depuis la barre d'outils ou via **Outils -> Add-Ons -> Serveur juda** (ou activez le démarrage automatique au lancement de LibreOffice dans **Outils -> Options -> LibreOffice Base -> Serveur juda**).
-- Cliquez sur **Démarrer** et attendez que l'état du serveur indique qu'il est actif (port par défaut: `8080`).
-
-### 2. Configurer vos connecteurs (Catalogues):
+### 1. Configurer vos connecteurs (Catalogues):
 1. Allez dans: **Outils -> Options -> LibreOffice Base -> Serveur juda**.
 2. Dans la section **Ajouter un connecteur**, sélectionnez un type dans la liste déroulante (ex: `duckdb`, `postgresql`, `firebird`), saisissez un nom de catalogue et cliquez sur **Ajouter**.
 3. Éditez le fichier `.properties` généré dans l'éditeur intégré (décommentez les options souhaitées) et cliquez sur **Enregistrer**.
 4. Redémarrez le serveur depuis le contrôleur pour charger le nouveau catalogue.
 
+### 2. Démarrer le serveur juda:
+- Ouvrez le **contrôleur du serveur juda** via **Outils -> Options -> LibreOffice Base -> Serveur juda** (ou activez le démarrage automatique au lancement de LibreOffice).
+- Cliquez sur **Démarrer** et attendez que l'état du serveur indique qu'il est actif (port par défaut: `8080`).
+
 ### 3. Se connecter depuis LibreOffice Base:
 1. Ouvrez **LibreOffice Base** et sélectionnez **Se connecter à une base de données existante**.
-2. Choisissez le pilote **juda pure Java** (fourni par **jdbcDriverOOo**) et cliquez sur **Suivant**.
+2. Choisissez le pilote **juda pure Java** fourni par **jdbcDriverOOo** et cliquez sur **Suivant**.
 3. Saisissez l'URL de connexion:
    ```text
    //localhost:8080
@@ -97,22 +97,23 @@ ___
 
 ## Configuration avancée:
 
-Le port du serveur, les options de la JVM (`-Xmx2G` par défaut) ainsi que les paramètres Trino `node.properties` et `config.properties` sont personnalisables dans **Outils -> Options -> LibreOffice -> Avancé -> Configuration avancée** sous la branche `io.github.prrvchr.judaOOo`.
+Le port du serveur (`8080` par défaut) et le démarrage automatique peuvent être configurés dans les paramètres de l'extension, via **Outils -> Options -> LibreOffice Base -> Juda Server**.  
+Les options de la JVM (`-Xmx2G` par défaut) ainsi que les paramètres Trino `node.properties` et `config.properties` sont personnalisables dans **Outils -> Options -> LibreOffice -> Avancé -> Configuration avancée** sous la branche `io.github.prrvchr.judaOOo`.
 
 ___
 
 ## Ce qui a été fait pour la version 0.0.1:
 
-- Version initiale de **judaOOo** embarquant un moteur de requêtes SQL local Trino 484.
+- Version initiale de **judaOOo** embarquant le moteur de requêtes SQL local [juda][24] (fourche de Trino 484).
 - Ajout du **contrôleur du serveur juda** permettant de démarrer, arrêter et surveiller le serveur (avec option de démarrage automatique).
-- Intégration de **17 connecteurs Trino** (`clickhouse`, `duckdb`, `exasol`, `firebird`, `google-sheets`, `hsqldb`, `jmx`, `mariadb`, `memory`, `mysql`, `oracle`, `postgresql`, `singlestore`, `sqlite`, `sqlserver`, `tpcds`, `tpch`).
+- Intégration des **3 connecteurs juda** et **14 connecteurs Trino** (`firebird`, `hsqldb`, `sqlite`, `clickhouse`, `duckdb`, `exasol`, `google-sheets`, `jmx`, `mariadb`, `memory`, `mysql`, `oracle`, `postgresql`, `singlestore`, `sqlserver`, `tpcds`, `tpch`).
 - Ajout de la gestion dynamique des catalogues dans **Outils -> Options -> LibreOffice Base -> Serveur juda** avec génération automatique de modèles `.properties`, documentation en ligne extraite des JARs et validation en temps réel.
 
 ___
 
 ## Licence:
 
-judaOOo est un logiciel libre; vous pouvez le redistribuer et/ou le modifier selon les termes de l'une ou l'autre des licences suivantes (à votre choix):
+**judaOOo** est un logiciel libre; vous pouvez le redistribuer et/ou le modifier selon les termes de l'une ou l'autre des licences suivantes (à votre choix):
 
 - La [Mozilla Public License version 2.0][30].
 - La [GNU Lesser General Public License][31] telle que publiée par la Free Software Foundation, soit la version 3 de la licence, soit (à votre gré) toute version ultérieure.
@@ -120,9 +121,9 @@ judaOOo est un logiciel libre; vous pouvez le redistribuer et/ou le modifier sel
 
 [1]: </img/juda-logo.svg#collapse>
 [2]: <https://prrvchr.github.io/judaOOo/fr/>
-[3]: <..>
-[4]: <./fr/#ce-qui-a-%C3%A9t%C3%A9-fait-pour-la-version-001>
-[5]: <../../fr/>
+[3]: </judaOOo/>
+[4]: <#ce-qui-a-%C3%A9t%C3%A9-fait-pour-la-version-001>
+[5]: </fr/>
 [6]: <https://fr.libreoffice.org/download/telecharger-libreoffice/>
 [7]: <https://www.openoffice.org/fr/Telecharger/>
 [10]: <https://github.com/prrvchr/judaOOo/>
@@ -130,8 +131,9 @@ judaOOo est un logiciel libre; vous pouvez le redistribuer et/ou le modifier sel
 [12]: <https://github.com/sponsors/prrvchr>
 [13]: <https://appdefensealliance.dev/casa>
 [20]: <https://wiki.documentfoundation.org/Faq/General/InstallJava/fr>
-[21]: <https://adoptium.net/>
-[22]: <https://prrvchr.github.io/jdbcDriverOOo/fr/>
+[21]: <https://adoptium.net/fr/temurin/releases?version=25&os=any&arch=any>
+[22]: </jdbcDriverOOo/fr/>
 [23]: <https://github.com/prrvchr/judaOOo/releases/latest/download/judaOOo.oxt>
+[24]: </juda/fr/>
 [30]: <https://mozilla.org/MPL/2.0/>
 [31]: <https://www.gnu.org/licenses/lgpl-3.0.html>
