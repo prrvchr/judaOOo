@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -63,7 +49,7 @@ import traceback
 
 
 class ControllerManager(JobManager):
-    def __init__(self, ctx, job, dispatch=None, **_kwargs):
+    def __init__(self, ctx, job, dispatch=None, auto=False, **_kwargs):
         super().__init__(ctx)
         self._job = job
         self._dispatch = dispatch
@@ -77,38 +63,33 @@ class ControllerManager(JobManager):
         self._logger = getLogger(ctx, g_defaultlog)
         self._java = g_extension, g_java, g_script
         self._extensions = getExtensions()
-        self._check = SetupCheck(ctx, self.notify, java=self._java, python=True, extensions=self._extensions)
+        self._check = SetupCheck(ctx, self.notify, java=self._java, python=True, extensions=self._extensions, auto=auto)
         self._check.start()
 
-    def notify(self, state):
-        try:
-            if not state.runnable:
-                parent = self._view.getWindow()
-                setup = SetupManager(self._ctx, self._job, java=self._java, python=True, extensions=self._extensions, parent=parent, state=state)
-                if not setup.isRunnable():
-                    setup.dispose()
-                    self._closing = True
-                    self._close()
-                    return
+    def notify(self, state, auto=False):
+        if not state.runnable:
+            parent = self._view.getWindow()
+            setup = SetupManager(self._ctx, self._job, java=self._java, python=True, extensions=self._extensions, parent=parent, state=state)
+            if not setup.isRunnable():
                 setup.dispose()
-            if not self._closing:
-                self._serverlistener = JudaListener(self)
-                self._model.initServer(self._serverlistener)
-                toggle, label, status, enabled = self._model.getStateData(*self._model.getServerData())
-                self._view.setToggleState(toggle, label, status)
-                self._view.enableButtons(True)
-                self._view.enableWebUI(enabled)
-        except Exception:
-            print("ControllerManager.notify() ERROR: %s" % traceback.format_exc())
+                self._closing = True
+                self._close()
+                return
+            setup.dispose()
+        if not self._closing:
+            self._serverlistener = JudaListener(self)
+            self._model.initServer(self._serverlistener, auto)
+            toggle, label, status, enabled = self._model.getStateData(*self._model.getServerData())
+            self._view.setToggleState(toggle, label, status)
+            self._view.enableButtons(True)
+            self._view.enableWebUI(enabled)
 
 # XCloseListener
-    def queryClosing(self, _source, ownership):
-        print("ControllerManager.queryClosing() ownership: %s" % ownership)
+    def queryClosing(self, _source, _ownership):
         self._shutDown()
         self._dispose()
 
     def notifyClosing(self, source):
-        print("ControllerManager.notifyClosing() *******************************************")
         source.removeCloseListener(self._closelistener)
         self._view.dispose()
 

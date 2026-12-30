@@ -4,25 +4,11 @@
 """
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 """
@@ -61,6 +47,7 @@ from ..setup.helper import showSetup
 from ..setup.task.helper import validateRequirements
 
 from ..helper import getExtensions
+from ..helper import validateCatalogProperties
 
 from ..jdbcdriver.configuration import g_agent
 from ..jdbcdriver.configuration import g_protocol
@@ -76,17 +63,19 @@ import traceback
 class OptionsManager():
     def __init__(self, ctx, window, logger):
         try:
+            print("OptionsManager.__init__() 1")
             self._ctx = ctx
             self._checker = None
             self._disposed = False
             self._state = None
+            self._catalog = ''
             self._java = g_extension, g_java, g_script
             self._agent = g_service, g_protocol, g_agent
             self._logger = logger
             self._model = OptionsModel(ctx)
             self._view = OptionsView(ctx, window)
             self._restart = Restart(self.onRestartChanged)
-            self._logmanager = LogManager(ctx, self._view.getFrame(), self._restart)
+            self._logmanager = LogManager(ctx, self._view.getLogger(), self._restart)
             self._setup = SetupManager(ctx, self._view.getSetup(), SetupHandler(self), self._model.getConfig())
             self._listener = OptionsListener(self)
             window.addEventListener(self._listener)
@@ -94,6 +83,7 @@ class OptionsManager():
             self._view.getLayout().addLayout(self._logmanager.getLayout()).addLayout(self._setup.getLayout())
             self._loadView(self.init)
             self._logger.logr(INFO, 20101)
+            print("OptionsManager.__init__() 2")
         except Exception:
             print("OptionsManager.__init__() ERROR: %s" % traceback.format_exc())
 
@@ -107,6 +97,8 @@ class OptionsManager():
             self._logmanager.init()
             self._setup.init()
             self._view.initView(*self._model.getInitData(state, self._restart.needed))
+            self._view.initCatalogs(self._model.getConfiguredCatalogs(), self._model.getAvailableConnectors())
+            self._catalog = self._view.getCatalogName()
             self._logger.logr(INFO, 20201)
         except Exception:
             print("OptionsManager.init() ERROR: %s" % traceback.format_exc())
@@ -159,9 +151,6 @@ class OptionsManager():
         url = getRequirementsUrl(self._ctx)
         showEditor(self._ctx, validator=validateRequirements, Parent=self._view.getWindow(), Url=url)
 
-    def showController(self):
-        showController(self._ctx)
-
 # OptionsManager methods called by OptionsHandler
     def loadSetting(self):
         self._restart.reset()
@@ -172,8 +161,62 @@ class OptionsManager():
             self._checker.cancel()
         changed = self._setup.saveSetting()
         changed |= self._logmanager.saveSetting()
+        changed |= self._model.saveSetting(*self._view.getData())
         self._restart.commit()
         self._logger.logr(INFO, 20301 + int(changed))
+
+    def showController(self):
+        showController(self._ctx)
+
+    def changeConnector(self):
+        catalog = self._view.getSelectedConfiguredCatalog()
+        self._view.updateConfiguredButtons(bool(catalog))
+
+    def editConnector(self):
+        catalog = self._view.getSelectedConfiguredCatalog()
+        if not catalog:
+            return
+        url = self._model.getCatalogUrl(catalog)
+        md = self._model.loadConnectorsMetadata()
+        showEditor(self._ctx, validator=validateCatalogProperties, metadata=md, Parent=self._view.getWindow(), Url=url)
+
+    def removeConnector(self):
+        catalog = self._view.getSelectedConfiguredCatalog()
+        if not catalog:
+            return
+        if self._model.removeCatalog(catalog):
+            self._view.refreshConfiguredCatalogs(self._model.getConfiguredCatalogs())
+            self.setCatalog()
+
+    def setConnector(self):
+        connector = self._view.getSelectedAvailableConnector()
+        if not connector:
+            return
+        current_name = self._view.getCatalogName()
+        # Pre-fills only if the field is empty or has not been customized
+        if not current_name or current_name == self._catalog:
+            self._view.setCatalogName(connector)
+            self._catalog = connector
+        self.setCatalog()
+
+    def setCatalog(self):
+        connector = self._view.getSelectedAvailableConnector()
+        catalog = self._view.getCatalogName()
+        valid = bool(connector) and self._model.isValidCatalogName(catalog)
+        self._view.updateAddButton(valid)
+
+    def addConnector(self):
+        connector = self._view.getSelectedAvailableConnector()
+        catalog = self._view.getCatalogName()
+        if not connector or not self._model.isValidCatalogName(catalog):
+            return
+        url = self._model.createCatalog(connector, catalog)
+        self._view.refreshConfiguredCatalogs(self._model.getConfiguredCatalogs(), select=catalog)
+        self._view.setCatalogName('')
+        self._catalog = ''
+        self._view.updateAddButton(False)
+        md = self._model.loadConnectorsMetadata()
+        showEditor(self._ctx, validator=validateCatalogProperties, metadata=md, Parent=self._view.getWindow(), Url=url)
 
 # OptionsManager private methods
     def _loadView(self, callback):

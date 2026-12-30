@@ -1,25 +1,11 @@
 /*
 ╔════════════════════════════════════════════════════════════════════════════════════╗
 ║                                                                                    ║
-║   Copyright (c) 2020-25 https://prrvchr.github.io                                  ║
+║   Copyright (c) 2020-26 https://prrvchr.github.io                                  ║
 ║                                                                                    ║
-║   Permission is hereby granted, free of charge, to any person obtaining            ║
-║   a copy of this software and associated documentation files (the "Software"),     ║
-║   to deal in the Software without restriction, including without limitation        ║
-║   the rights to use, copy, modify, merge, publish, distribute, sublicense,         ║
-║   and/or sell copies of the Software, and to permit persons to whom the Software   ║
-║   is furnished to do so, subject to the following conditions:                      ║
-║                                                                                    ║
-║   The above copyright notice and this permission notice shall be included in       ║
-║   all copies or substantial portions of the Software.                              ║
-║                                                                                    ║
-║   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,                  ║
-║   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES                  ║
-║   OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.        ║
-║   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY             ║
-║   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,             ║
-║   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE       ║
-║   OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                                    ║
+║   This Source Code Form is subject to the terms of the Mozilla Public              ║
+║   License, v. 2.0. If a copy of the MPL was not distributed with this              ║
+║   file, You can obtain one at https://mozilla.org/MPL/2.0/.                        ║
 ║                                                                                    ║
 ╚════════════════════════════════════════════════════════════════════════════════════╝
 */
@@ -98,6 +84,7 @@ public final class JudaServer
         t.setDaemon(true);
         return t;
     });
+
     private static ScheduledFuture<?> readinessTask = null;
 
     private final XComponentContext m_xContext;
@@ -542,7 +529,7 @@ public final class JudaServer
             urls.add(jar.toURI().toURL());
         }
 
-        try (URLClassLoader loader = new URLClassLoader(urls.toArray(new URL[0]), null)) {
+        try (URLClassLoader loader = new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getPlatformClassLoader())) {
             Class<?> configAnnotClass = loadClassSafe(loader, "io.airlift.configuration.Config");
             Class<?> descAnnotClass = loadClassSafe(loader, "io.airlift.configuration.ConfigDescription");
             Class<?> notNullClass = loadClassSafe(loader, "jakarta.validation.constraints.NotNull");
@@ -554,12 +541,12 @@ public final class JudaServer
             Method configValueMethod = configAnnotClass.getMethod("value");
             Method descValueMethod = (descAnnotClass != null) ? descAnnotClass.getMethod("value") : null;
 
+            // 2. Inspecter toutes les classes *Config.class spécifiques au connecteur
             for (File jar : jars) {
                 String jarName = jar.getName();
-                if (!jarName.startsWith("trino-") && !jarName.startsWith("juda-")) {
+                if (!jarName.startsWith("trino-") && !jarName.startsWith("io.trino_trino-")) {
                     continue;
                 }
-
                 try (JarFile jarFile = new JarFile(jar)) {
                     Enumeration<JarEntry> entries = jarFile.entries();
                     while (entries.hasMoreElements()) {
@@ -568,28 +555,9 @@ public final class JudaServer
                         if (entryName.endsWith("Config.class") && !entryName.contains("$")) {
                             String className = entryName.replace('/', '.').replace(".class", "");
                             Class<?> clazz = loadClassSafe(loader, className);
-                            if (clazz == null) {
-                                continue;
-                            }
-
-                            Object defaultInstance = instantiateSafe(clazz);
-
-                            for (Method m : clazz.getMethods()) {
-                                Annotation cfgAnnot = getAnnotationSafe(m, configAnnotClass);
-                                if (cfgAnnot != null) {
-                                    String propName = (String) configValueMethod.invoke(cfgAnnot);
-                                    String description = "";
-                                    if (descAnnotClass != null) {
-                                        Annotation descAnnot = getAnnotationSafe(m, descAnnotClass);
-                                        if (descAnnot != null) {
-                                            description = (String) descValueMethod.invoke(descAnnot);
-                                        }
-                                    }
-                                    boolean required = (notNullClass != null && isRequired(clazz, m, notNullClass));
-                                    String defaultVal = extractDefaultValue(clazz, m, defaultInstance);
-
-                                    result.put(propName, new PropertyInfo(required, defaultVal, description));
-                                }
+                            if (clazz != null) {
+                                inspectConfigClass(clazz, configAnnotClass, descAnnotClass, notNullClass,
+                                                   configValueMethod, descValueMethod, result);
                             }
                         }
                     }
@@ -597,6 +565,41 @@ public final class JudaServer
             }
         }
         return result;
+    }
+
+    private void inspectConfigClass(Class<?> clazz,
+                                    Class<?> configAnnotClass,
+                                    Class<?> descAnnotClass,
+                                    Class<?> notNullClass,
+                                    Method configValueMethod,
+                                    Method descValueMethod,
+                                    Map<String, PropertyInfo> result) throws Exception {
+        Method[] methods;
+        try {
+            methods = clazz.getMethods();
+        } catch (Throwable ignored) {
+            return;
+        }
+
+        Object defaultInstance = instantiateSafe(clazz);
+
+        for (Method m : methods) {
+            Annotation cfgAnnot = getAnnotationSafe(m, configAnnotClass);
+            if (cfgAnnot != null) {
+                String propName = (String) configValueMethod.invoke(cfgAnnot);
+                String description = "";
+                if (descAnnotClass != null) {
+                    Annotation descAnnot = getAnnotationSafe(m, descAnnotClass);
+                    if (descAnnot != null) {
+                        description = (String) descValueMethod.invoke(descAnnot);
+                    }
+                }
+                boolean required = (notNullClass != null && isRequired(clazz, m, notNullClass));
+                String defaultVal = extractDefaultValue(clazz, m, defaultInstance);
+
+                result.put(propName, new PropertyInfo(required, defaultVal, description));
+            }
+        }
     }
 
     private static Class<?> loadClassSafe(ClassLoader loader, String name) {
